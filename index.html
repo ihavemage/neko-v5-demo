@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐱 NEKO V5 Trading Dashboard</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0e17;--card:#111827;--card-hover:#1a2332;
+    --border:#1e293b;--text:#e2e8f0;--text-dim:#94a3b8;
+    --green:#10b981;--green-bg:rgba(16,185,129,.12);
+    --red:#ef4444;--red-bg:rgba(239,68,68,.12);
+    --blue:#3b82f6;--blue-bg:rgba(59,130,246,.12);
+    --yellow:#f59e0b;--purple:#8b5cf6;
+  }
+  html{font-size:14px}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+    line-height:1.6;min-height:100vh;
+  }
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+
+  .container{max-width:1200px;margin:0 auto;padding:1rem}
+
+  /* Header */
+  .header{
+    text-align:center;padding:2rem 1rem 1.5rem;
+    background:linear-gradient(180deg,#111827 0%,var(--bg) 100%);
+    border-bottom:1px solid var(--border);margin-bottom:1.5rem;
+  }
+  .header h1{font-size:2rem;font-weight:800;letter-spacing:-.5px;margin-bottom:.35rem}
+  .header h1 .cat{display:inline-block;animation:catBounce 2s ease-in-out infinite}
+  @keyframes catBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .header .subtitle{color:var(--text-dim);font-size:.9rem}
+  .header .demo-badge{
+    display:inline-block;margin-top:.75rem;padding:.25rem .75rem;
+    background:var(--blue-bg);color:var(--blue);border:1px solid rgba(59,130,246,.3);
+    border-radius:999px;font-size:.75rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;
+  }
+
+  /* Stats Grid */
+  .stats-grid{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:.75rem;margin-bottom:1.5rem;
+  }
+  .stat-card{
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:1rem;text-align:center;transition:border-color .2s;
+  }
+  .stat-card:hover{border-color:#334155}
+  .stat-card .label{color:var(--text-dim);font-size:.7rem;text-transform:uppercase;letter-spacing:.75px;font-weight:600;margin-bottom:.35rem}
+  .stat-card .value{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat-card .sub{font-size:.7rem;color:var(--text-dim);margin-top:.2rem}
+  .stat-card.green .value{color:var(--green)}
+  .stat-card.red .value{color:var(--red)}
+  .stat-card.blue .value{color:var(--blue)}
+  .stat-card.yellow .value{color:var(--yellow)}
+  .stat-card.purple .value{color:var(--purple)}
+
+  /* Section */
+  .section{margin-bottom:1.5rem}
+  .section-title{
+    font-size:1rem;font-weight:700;margin-bottom:.75rem;
+    display:flex;align-items:center;gap:.5rem;
+  }
+  .section-title .dot{
+    width:8px;height:8px;border-radius:50%;display:inline-block;
+  }
+  .dot-green{background:var(--green)}
+  .dot-red{background:var(--red)}
+  .dot-blue{background:var(--blue)}
+  .dot-yellow{background:var(--yellow)}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);background:var(--card)}
+  table{width:100%;border-collapse:collapse;font-size:.8rem}
+  th{
+    text-align:left;padding:.65rem .75rem;color:var(--text-dim);font-weight:600;
+    font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;
+    background:#0d1321;border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  td{
+    padding:.6rem .75rem;border-bottom:1px solid var(--border);white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .pnl-pos{color:var(--green)}
+  .pnl-neg{color:var(--red)}
+  .badge{
+    display:inline-block;padding:.15rem .5rem;border-radius:999px;font-size:.65rem;
+    font-weight:600;text-transform:uppercase;letter-spacing:.3px;
+  }
+  .badge-win{background:var(--green-bg);color:var(--green)}
+  .badge-loss{background:var(--red-bg);color:var(--red)}
+  .badge-short{background:var(--red-bg);color:var(--red)}
+  .badge-long{background:var(--green-bg);color:var(--green)}
+  .badge-bear{background:var(--red-bg);color:var(--red)}
+  .badge-scanning{background:var(--yellow-bg,rgba(245,158,11,.12));color:var(--yellow)}
+  .badge-active{background:var(--green-bg);color:var(--green)}
+
+  /* Bot Status */
+  .status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem}
+  .status-card{
+    background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;
+  }
+  .status-card .label{color:var(--text-dim);font-size:.7rem;text-transform:uppercase;letter-spacing:.75px;font-weight:600;margin-bottom:.3rem}
+  .status-card .value{font-size:1rem;font-weight:600}
+  .status-card .desc{color:var(--text-dim);font-size:.78rem;margin-top:.35rem;line-height:1.5}
+
+  /* Info Boxes */
+  .info-box{
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:1.25rem 1.5rem;margin-bottom:1rem;
+  }
+  .info-box h3{font-size:.95rem;font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.4rem}
+  .info-box p,.info-box li{color:var(--text-dim);font-size:.82rem;line-height:1.65}
+  .info-box ul{list-style:none;padding:0}
+  .info-box ul li{padding:.2rem 0;padding-left:1.25rem;position:relative}
+  .info-box ul li::before{content:'▸';position:absolute;left:0;color:var(--blue)}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+
+  /* Footer */
+  .footer{
+    text-align:center;padding:1.5rem 1rem;margin-top:1rem;
+    border-top:1px solid var(--border);color:var(--text-dim);font-size:.75rem;
+  }
+  .footer .disclaimer{
+    margin-top:.5rem;color:#64748b;font-size:.65rem;font-style:italic;
+  }
+
+  /* Pulse animation for live dot */
+  .pulse{animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* Responsive */
+  @media(max-width:900px){
+    .stats-grid{grid-template-columns:repeat(3,1fr)}
+    .info-grid{grid-template-columns:1fr}
+  }
+  @media(max-width:600px){
+    .stats-grid{grid-template-columns:repeat(2,1fr)}
+    .header h1{font-size:1.4rem}
+    .stat-card .value{font-size:1.1rem}
+    td,th{padding:.45rem .5rem;font-size:.72rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1><span class="cat">🐱</span> NEKO V5 Trading Bot</h1>
+  <div class="subtitle">Automated Crypto Futures Trading &bull; Paper Trading on Binance Testnet</div>
+  <div class="demo-badge">📊 Public Demo &mdash; Simulated Data</div>
+</div>
+
+<div class="container">
+
+  <!-- STATS CARDS -->
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="label">Balance</div>
+      <div class="value" data-counter="1200.42" data-prefix="$" data-decimals="2">$0.00</div>
+      <div class="sub">Initial: $500.00</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">Total P/L</div>
+      <div class="value" data-counter="700.42" data-prefix="+$" data-decimals="2">+$0.00</div>
+      <div class="sub">+140.1% return</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="label">Win Rate</div>
+      <div class="value" data-counter="88.8" data-suffix="%" data-decimals="1">0.0%</div>
+      <div class="sub">198 / 223 trades</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="label">Total Trades</div>
+      <div class="value" data-counter="223" data-decimals="0">0</div>
+      <div class="sub">Over 10 days</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="label">Profit Factor</div>
+      <div class="value" data-counter="8.2" data-decimals="1">0.0</div>
+      <div class="sub">Gross W / Gross L</div>
+    </div>
+    <div class="stat-card red">
+      <div class="label">Max Drawdown</div>
+      <div class="value">-4.2%</div>
+      <div class="sub">Peak-to-trough</div>
+    </div>
+  </div>
+
+  <!-- BOT STATUS -->
+  <div class="section">
+    <div class="section-title"><span class="dot dot-green pulse"></span> Bot Status</div>
+    <div class="status-grid">
+      <div class="status-card">
+        <div class="label">Status</div>
+        <div class="value"><span class="badge badge-active">● Running</span></div>
+        <div class="desc">Bot active since May 28, 2026</div>
+      </div>
+      <div class="status-card">
+        <div class="label">BTC Regime (4H)</div>
+        <div class="value"><span class="badge badge-bear">BEAR</span></div>
+        <div class="desc">EMA9 (103,842) below EMA21 (105,118) — short bias active</div>
+      </div>
+      <div class="status-card">
+        <div class="label">Last Scan</div>
+        <div class="value" id="lastScan">—</div>
+        <div class="desc">30 coins scanned &bull; 4 signals found</div>
+      </div>
+      <div class="status-card">
+        <div class="label">Active Strategy</div>
+        <div class="value">Regime-Follow</div>
+        <div class="desc">SHORT in bear regime. Score ≥ 14/19 required. 10x leverage.</div>
+      </div>
+      <div class="status-card">
+        <div class="label">Open Positions</div>
+        <div class="value">4</div>
+        <div class="desc">3 SHORT, 1 pending entry</div>
+      </div>
+      <div class="status-card">
+        <div class="label">Uptime</div>
+        <div class="value">10d 4h 17m</div>
+        <div class="desc">1,447 scan cycles completed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN POSITIONS -->
+  <div class="section">
+    <div class="section-title"><span class="dot dot-red"></span> Open Positions</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Symbol</th><th>Dir</th><th>Entry</th><th>Current</th>
+            <th>TP</th><th>SL</th><th>Margin</th><th>Unreal. PnL</th><th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="positionsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TRADE HISTORY -->
+  <div class="section">
+    <div class="section-title"><span class="dot dot-blue"></span> Recent Trades</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date/Time</th><th>Symbol</th><th>Dir</th><th>Entry</th>
+            <th>Exit</th><th>PnL</th><th>Result</th><th>Duration</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section">
+    <div class="section-title"><span class="dot dot-yellow"></span> How Neko V5 Works</div>
+    <div class="info-grid">
+      <div class="info-box">
+        <h3>🔍 Step 1 — Regime Detection</h3>
+        <ul>
+          <li>Monitors <strong>BTC/USDT 4H candles</strong> on Binance Futures</li>
+          <li>Compares <strong>EMA9</strong> vs <strong>EMA21</strong> to classify market regime</li>
+          <li><strong>BEAR</strong> (EMA9 &lt; EMA21) → only SHORT trades allowed</li>
+          <li><strong>BULL</strong> (EMA9 &gt; EMA21) → only LONG trades allowed</li>
+          <li><strong>NEUTRAL</strong> → bot pauses, no new entries</li>
+        </ul>
+      </div>
+      <div class="info-box">
+        <h3>📊 Step 2 — Signal Scoring (0–19 pts)</h3>
+        <ul>
+          <li>Scans <strong>30 altcoin futures</strong> every 10 minutes</li>
+          <li>Each coin scored on multi-timeframe indicators</li>
+          <li>Scores include: trend alignment, RSI, MACD, volume, EMA structure</li>
+          <li>Minimum <strong>14/19 points</strong> required to enter a trade</li>
+          <li>Higher score = stronger conviction = larger position size</li>
+        </ul>
+      </div>
+      <div class="info-box">
+        <h3>✅ Step 3 — Deep Confirmation</h3>
+        <ul>
+          <li>Top candidates go through <strong>6 deep indicator checks</strong></li>
+          <li>At least <strong>5 of 6</strong> must agree before entry</li>
+          <li>Checks: EMA crossover, RSI overbought/oversold, MACD histogram, Bollinger Band squeeze, Volume spike, Support/resistance proximity</li>
+        </ul>
+      </div>
+      <div class="info-box">
+        <h3>🎯 Step 4 — Risk Management</h3>
+        <ul>
+          <li><strong>Fixed Take Profit:</strong> +$2.00 per position</li>
+          <li><strong>Stop Loss:</strong> -3% from entry price</li>
+          <li><strong>Leverage:</strong> 10x on all trades</li>
+          <li><strong>Trailing Stop:</strong> Activates at +$1.00 profit, trails by $0.50</li>
+          <li><strong>Max concurrent:</strong> 4 open positions</li>
+          <li>Small losses cut fast, winners run with trailing stop</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRATEGY OVERVIEW -->
+  <div class="section">
+    <div class="info-box">
+      <h3>🐱 Strategy Overview</h3>
+      <p>
+        <strong>Neko V5</strong> is a fully automated crypto futures trading bot that runs on the
+        <strong>Binance Testnet</strong> (paper trading). It combines <strong>regime-based market reading</strong>
+        with a rigorous <strong>multi-factor scoring system</strong>. The bot scans 30 coins every cycle,
+        scores them from 0–19 points, then applies a deep 6-indicator confirmation check before entering.
+        Risk is tightly controlled with fixed $2 take-profit targets and -3% stop losses at 10x leverage.
+        A <strong>trailing stop</strong> locks in gains on winning trades. The system is designed to be
+        <strong>conservative but consistent</strong> — fewer trades, higher win rate, small but compounding gains.
+      </p>
+      <p style="margin-top:.5rem;color:var(--yellow);font-size:.78rem">
+        ⚡ Current session: 223 trades, 88.8% win rate, +140% returns over 10 days on $500 initial capital.
+      </p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    Built with Python &bull; Paper Trading on Binance Testnet &bull; Not Financial Advice
+    <div class="disclaimer">
+      This is a demonstration dashboard with simulated/mock data. No real trades are executed.
+      Past simulated performance does not guarantee future results. This is not financial advice.
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ============ MOCK DATA ============
+
+const POSITIONS = [
+  { symbol:'ETHUSDT',   dir:'SHORT', entry:2485.30, current:2461.10, tp:2483.30, sl:2559.86, margin:50, score:17 },
+  { symbol:'SOLUSDT',   dir:'SHORT', entry:168.42,  current:164.87,  tp:166.42,  sl:173.47,  margin:50, score:16 },
+  { symbol:'DOGEUSDT',  dir:'SHORT', entry:0.1824,  current:0.1798,  tp:0.1804,  sl:0.1879,  margin:40, score:15 },
+  { symbol:'XRPUSDT',   dir:'SHORT', entry:2.3140,  current:2.2910,  tp:2.3120,  sl:2.3834,  margin:45, score:14 },
+];
+
+function calcUnrealizedPnl(p) {
+  if (p.dir === 'SHORT') {
+    return ((p.entry - p.current) / p.entry * 10 * p.margin).toFixed(2);
+  }
+  return ((p.current - p.entry) / p.entry * 10 * p.margin).toFixed(2);
+}
+
+function renderPositions() {
+  const tbody = document.getElementById('positionsBody');
+  tbody.innerHTML = POSITIONS.map(p => {
+    const pnl = calcUnrealizedPnl(p);
+    const cls = parseFloat(pnl) >= 0 ? 'pnl-pos' : 'pnl-neg';
+    const sign = parseFloat(pnl) >= 0 ? '+$' : '-$';
+    const absPnl = Math.abs(parseFloat(pnl)).toFixed(2);
+    const fmtPrice = p.entry < 1 ? p.entry.toFixed(4) : p.entry.toFixed(2);
+    const fmtCur  = p.current < 1 ? p.current.toFixed(4) : p.current.toFixed(2);
+    const fmtTp   = p.tp < 1 ? p.tp.toFixed(4) : p.tp.toFixed(2);
+    const fmtSl   = p.sl < 1 ? p.sl.toFixed(4) : p.sl.toFixed(2);
+    return `<tr>
+      <td><strong>${p.symbol}</strong></td>
+      <td><span class="badge badge-short">${p.dir}</span></td>
+      <td>${fmtPrice}</td>
+      <td>${fmtCur}</td>
+      <td style="color:var(--green)">${fmtTp}</td>
+      <td style="color:var(--red)">${fmtSl}</td>
+      <td>$${p.margin}</td>
+      <td class="${cls}">${sign}${absPnl}</td>
+      <td><strong>${p.score}</strong>/19</td>
+    </tr>`;
+  }).join('');
+}
+
+const HISTORY = [
+  { date:'2026-06-07 14:32', sym:'BTCUSDT',  dir:'SHORT', entry:104280, exit:104278, pnl: 0.02, result:'Win',  dur:'2m 14s' },
+  { date:'2026-06-07 12:18', sym:'ETHUSDT',  dir:'SHORT', entry:2498.50,exit:2496.10, pnl: 0.96, result:'Win',  dur:'8m 42s' },
+  { date:'2026-06-07 09:55', sym:'SOLUSDT',  dir:'SHORT', entry:172.30, exit:170.30,  pnl: 2.00, result:'Win',  dur:'14m 03s' },
+  { date:'2026-06-07 07:41', sym:'LINKUSDT', dir:'LONG',  entry:14.82,  exit:14.68,   pnl:-1.40, result:'Loss', dur:'5m 51s' },
+  { date:'2026-06-06 22:15', sym:'AVAXUSDT', dir:'SHORT', entry:21.44,  exit:21.24,   pnl: 2.00, result:'Win',  dur:'11m 27s' },
+  { date:'2026-06-06 19:03', sym:'DOGEUSDT', dir:'SHORT', entry:0.1850, exit:0.1830,  pnl: 2.00, result:'Win',  dur:'6m 18s' },
+  { date:'2026-06-06 15:44', sym:'DOTUSDT',  dir:'SHORT', entry:6.92,   exit:6.72,    pnl: 2.00, result:'Win',  dur:'9m 55s' },
+  { date:'2026-06-06 11:22', sym:'MATICUSDT',dir:'SHORT', entry:0.5840, exit:0.5640,  pnl: 2.00, result:'Win',  dur:'17m 33s' },
+  { date:'2026-06-06 08:07', sym:'NEARUSDT', dir:'LONG',  entry:5.84,   exit:5.96,    pnl:-1.20, result:'Loss', dur:'3m 44s' },
+  { date:'2026-06-06 04:30', sym:'BNBUSDT',  dir:'SHORT', entry:658.20, exit:656.20,  pnl: 2.00, result:'Win',  dur:'12m 10s' },
+];
+
+function renderHistory() {
+  const tbody = document.getElementById('historyBody');
+  tbody.innerHTML = HISTORY.map(t => {
+    const cls = t.pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+    const sign = t.pnl >= 0 ? '+$' : '-$';
+    const absPnl = Math.abs(t.pnl).toFixed(2);
+    const badge = t.result === 'Win' ? 'badge-win' : 'badge-loss';
+    const dirBadge = t.dir === 'SHORT' ? 'badge-short' : 'badge-long';
+    const fmtEntry = t.entry < 1 ? t.entry.toFixed(4) : t.entry.toFixed(2);
+    const fmtExit  = t.exit < 1 ? t.exit.toFixed(4) : t.exit.toFixed(2);
+    return `<tr>
+      <td style="color:var(--text-dim)">${t.date}</td>
+      <td><strong>${t.sym}</strong></td>
+      <td><span class="badge ${dirBadge}">${t.dir}</span></td>
+      <td>${fmtEntry}</td>
+      <td>${fmtExit}</td>
+      <td class="${cls}">${sign}${absPnl}</td>
+      <td><span class="badge ${badge}">${t.result}</span></td>
+      <td>${t.dur}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============ ANIMATED COUNTERS ============
+
+function animateCounters() {
+  document.querySelectorAll('[data-counter]').forEach(el => {
+    const target = parseFloat(el.dataset.counter);
+    const prefix = el.dataset.prefix || '';
+    const suffix = el.dataset.suffix || '';
+    const decimals = parseInt(el.dataset.decimals) || 0;
+    const duration = 1500;
+    const start = performance.now();
+
+    function tick(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      // ease out quad
+      const eased = 1 - (1 - progress) * (1 - progress);
+      const current = eased * target;
+      el.textContent = prefix + current.toFixed(decimals) + suffix;
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+// ============ LIVE CLOCK ============
+
+function updateScanTime() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('lastScan').textContent = hh + ':' + mm + ':' + ss;
+}
+
+// ============ PRICE TICKER (fake movement) ============
+
+function tickPrices() {
+  POSITIONS.forEach(p => {
+    const delta = (Math.random() - 0.52) * (p.current * 0.0003); // slight downward bias for shorts
+    p.current = Math.round((p.current + delta) * 10000) / 10000;
+  });
+  renderPositions();
+}
+
+// ============ INIT ============
+
+renderPositions();
+renderHistory();
+animateCounters();
+updateScanTime();
+setInterval(updateScanTime, 1000);
+setInterval(tickPrices, 3000); // fake live price updates
+
+// Set last scan to "just now" style
+const now = new Date();
+document.getElementById('lastScan').textContent =
+  String(now.getHours()).padStart(2,'0') + ':' +
+  String(now.getMinutes()).padStart(2,'0') + ':' +
+  String(now.getSeconds()).padStart(2,'0');
+</script>
+
+</body>
+</html>

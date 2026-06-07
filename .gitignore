@@ -1,0 +1,28 @@
+# Data files (runtime state, not source)
+futures_data.json
+research_queue.json
+polymarket_data.json
+perf_log.json
+*.log
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
